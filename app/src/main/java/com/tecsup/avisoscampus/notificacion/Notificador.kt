@@ -15,24 +15,41 @@ import androidx.core.content.ContextCompat
 import com.tecsup.avisoscampus.MainActivity
 import com.tecsup.avisoscampus.R
 import com.tecsup.avisoscampus.model.Aviso
+import com.tecsup.avisoscampus.model.Origen
 
 object Notificador {
 
  const val CANAL = "avisos"
+ const val CANAL_URGENTE = "urgentes"
 
  fun crearCanal(context: Context) {
+
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-   val canal = NotificationChannel(
+
+   val canalNormal = NotificationChannel(
     CANAL,
     "Avisos",
     NotificationManager.IMPORTANCE_DEFAULT
-   )
+   ).apply {
+    description = "Notificaciones normales"
+   }
+
+   val canalUrgente = NotificationChannel(
+    CANAL_URGENTE,
+    "Urgentes",
+    NotificationManager.IMPORTANCE_HIGH
+   ).apply {
+    description = "Recordatorios importantes"
+    enableVibration(true)
+   }
 
    val manager = context.getSystemService(
     NotificationManager::class.java
    )
 
-   manager.createNotificationChannel(canal)
+   manager.createNotificationChannels(
+    listOf(canalNormal, canalUrgente)
+   )
   }
  }
 
@@ -60,6 +77,21 @@ object Notificador {
    return false
   }
 
+  val esUrgente =
+   aviso.origen == Origen.RECORDATORIO
+
+  val canal = if (esUrgente) {
+   CANAL_URGENTE
+  } else {
+   CANAL
+  }
+
+  val prioridad = if (esUrgente) {
+   NotificationCompat.PRIORITY_HIGH
+  } else {
+   NotificationCompat.PRIORITY_DEFAULT
+  }
+
   val intent = Intent(
    context,
    MainActivity::class.java
@@ -74,17 +106,18 @@ object Notificador {
 
   val notificacion = NotificationCompat.Builder(
    context,
-   CANAL
+   canal
   )
    .setSmallIcon(R.drawable.ic_notificacion)
    .setContentTitle(aviso.titulo)
    .setContentText(aviso.texto)
-   .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+   .setPriority(prioridad)
    .setContentIntent(pendiente)
    .setAutoCancel(true)
    .build()
 
   return try {
+
    NotificationManagerCompat.from(context)
     .notify(aviso.id, notificacion)
 

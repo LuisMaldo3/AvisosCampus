@@ -73,18 +73,23 @@ class AvisosViewModel(
      delay(1000)
     }
 
-    val aviso = repo.registrar(
-     titulo = "Recordatorio",
-     texto = "Revisa tu laboratorio pendiente",
-     origen = Origen.RECORDATORIO
-    )
-
-    _eventos.emit(aviso)
+    emitirRecordatorioUrgente()
 
    } finally {
     _faltan.value = null
    }
   }
+ }
+
+ private suspend fun emitirRecordatorioUrgente() {
+
+  val aviso = repo.registrar(
+   titulo = "Recordatorio urgente",
+   texto = "Revisa tu laboratorio pendiente",
+   origen = Origen.RECORDATORIO
+  )
+
+  _eventos.emit(aviso)
  }
 
  fun cancelarRecordatorio() {
