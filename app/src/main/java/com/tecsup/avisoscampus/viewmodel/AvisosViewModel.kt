@@ -29,17 +29,21 @@ class AvisosViewModel(
  private var trabajo: Job? = null
 
  private val _faltan = MutableStateFlow<Int?>(null)
- val faltan: StateFlow<Int?> = _faltan.asStateFlow()
+ val faltan = _faltan.asStateFlow()
 
  private val _escuchandoAvion = MutableStateFlow(false)
- val escuchandoAvion: StateFlow<Boolean> =
-  _escuchandoAvion.asStateFlow()
+ val escuchandoAvion = _escuchandoAvion.asStateFlow()
 
  fun permisoRespondido(concedido: Boolean) {
+
   _permiso.value = if (concedido) {
    PermisoUi.Concedido
   } else {
    PermisoUi.Denegado
+  }
+
+  if (concedido) {
+   _mensaje.value = null
   }
  }
 
@@ -61,6 +65,7 @@ class AvisosViewModel(
   if (trabajo?.isActive == true) return
 
   trabajo = viewModelScope.launch {
+
    try {
 
     for (i in segundos downTo 1) {
@@ -87,7 +92,25 @@ class AvisosViewModel(
  }
 
  fun cambiarEscucha(valor: Boolean) {
+
+  if (_escuchandoAvion.value == valor) return
+
   _escuchandoAvion.value = valor
+
+  viewModelScope.launch {
+
+   val aviso = repo.registrar(
+    titulo = "Modo avión",
+    texto = if (valor) {
+     "Escucha activada"
+    } else {
+     "Escucha desactivada"
+    },
+    origen = Origen.MODO_AVION
+   )
+
+   _eventos.emit(aviso)
+  }
  }
 
  fun alCambiarModoAvion(activo: Boolean) {
@@ -110,5 +133,11 @@ class AvisosViewModel(
   }
  }
 
- // TODO Paso 8: noSePudoMostrar
+ fun noSePudoMostrar() {
+
+  _permiso.value = PermisoUi.Denegado
+
+  _mensaje.value =
+   "Sin permiso: el aviso se guardó en el historial, pero no se mostró"
+ }
 }

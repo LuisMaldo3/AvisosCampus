@@ -22,7 +22,6 @@ object Notificador {
 
  fun crearCanal(context: Context) {
   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-
    val canal = NotificationChannel(
     CANAL,
     "Avisos",
@@ -38,14 +37,20 @@ object Notificador {
  }
 
  fun tienePermiso(context: Context): Boolean {
+
+  val habilitadas = NotificationManagerCompat
+   .from(context)
+   .areNotificationsEnabled()
+
   if (Build.VERSION.SDK_INT < 33) {
-   return true
+   return habilitadas
   }
 
-  return ContextCompat.checkSelfPermission(
-   context,
-   Manifest.permission.POST_NOTIFICATIONS
-  ) == PackageManager.PERMISSION_GRANTED
+  return habilitadas &&
+          ContextCompat.checkSelfPermission(
+           context,
+           Manifest.permission.POST_NOTIFICATIONS
+          ) == PackageManager.PERMISSION_GRANTED
  }
 
  @SuppressLint("MissingPermission")
@@ -79,9 +84,14 @@ object Notificador {
    .setAutoCancel(true)
    .build()
 
-  NotificationManagerCompat.from(context)
-   .notify(aviso.id, notificacion)
+  return try {
+   NotificationManagerCompat.from(context)
+    .notify(aviso.id, notificacion)
 
-  return true
+   true
+
+  } catch (e: SecurityException) {
+   false
+  }
  }
 }

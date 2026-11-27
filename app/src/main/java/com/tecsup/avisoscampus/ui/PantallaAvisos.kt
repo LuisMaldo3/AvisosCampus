@@ -4,54 +4,95 @@ import android.Manifest
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.tecsup.avisoscampus.model.PermisoUi
 import com.tecsup.avisoscampus.notificacion.Notificador
 import com.tecsup.avisoscampus.receiver.ModoAvionReceiver
 import com.tecsup.avisoscampus.viewmodel.AvisosViewModel
 
+private val Azul = Color(0xFF196B99)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaAvisos(vm: AvisosViewModel) {
 
  val contexto = LocalContext.current
+
  val permiso by vm.permiso.collectAsState()
  val faltan by vm.faltan.collectAsState()
  val escuchando by vm.escuchandoAvion.collectAsState()
  val avisos by vm.avisos.collectAsState()
+ val mensaje by vm.mensaje.collectAsState()
 
  val lanzador = rememberLauncherForActivityResult(
   ActivityResultContracts.RequestPermission()
- ) { concedido ->
-  vm.permisoRespondido(concedido)
+ ) {
+  vm.permisoRespondido(
+   Notificador.tienePermiso(contexto)
+  )
+ }
+
+ val lanzadorAjustes = rememberLauncherForActivityResult(
+  ActivityResultContracts.StartActivityForResult()
+ ) {
+  vm.permisoRespondido(
+   Notificador.tienePermiso(contexto)
+  )
+ }
+
+ fun abrirAjustes() {
+
+  val intent = Intent(
+   Settings.ACTION_APP_NOTIFICATION_SETTINGS
+  ).apply {
+   putExtra(
+    Settings.EXTRA_APP_PACKAGE,
+    contexto.packageName
+   )
+  }
+
+  lanzadorAjustes.launch(intent)
  }
 
  LaunchedEffect(Unit) {
+
   if (Notificador.tienePermiso(contexto)) {
    vm.permisoRespondido(true)
   }
  }
 
  LaunchedEffect(Unit) {
+
   vm.eventos.collect { aviso ->
-   val mostrado = Notificador.mostrar(contexto, aviso)
-   // TODO Paso 8
+
+   val mostrado = Notificador.mostrar(
+    contexto,
+    aviso
+   )
+
+   if (!mostrado) {
+    vm.noSePudoMostrar()
+   }
   }
  }
 
- DisposableEffect(escuchando) {
+ DisposableEffect(escuchando, contexto) {
 
   if (escuchando) {
 
@@ -62,7 +103,9 @@ fun PantallaAvisos(vm: AvisosViewModel) {
    ContextCompat.registerReceiver(
     contexto,
     receptor,
-    IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED),
+    IntentFilter(
+     Intent.ACTION_AIRPLANE_MODE_CHANGED
+    ),
     ContextCompat.RECEIVER_NOT_EXPORTED
    )
 
@@ -88,12 +131,19 @@ fun PantallaAvisos(vm: AvisosViewModel) {
  }
 
  Scaffold(
+  containerColor = Color(0xFFF9F8FC),
   topBar = {
+
    TopAppBar(
-    title = { Text("AvisosCampus") },
+    title = {
+     Text(
+      text = "AvisosCampus",
+      fontWeight = FontWeight.Bold
+     )
+    },
     colors = TopAppBarDefaults.topAppBarColors(
-     containerColor = MaterialTheme.colorScheme.primary,
-     titleContentColor = MaterialTheme.colorScheme.onPrimary
+     containerColor = Azul,
+     titleContentColor = Color.White
     )
    )
   }
@@ -104,36 +154,117 @@ fun PantallaAvisos(vm: AvisosViewModel) {
     .padding(padding)
     .fillMaxSize()
     .verticalScroll(rememberScrollState())
-    .padding(16.dp),
+    .padding(12.dp),
    verticalArrangement = Arrangement.spacedBy(12.dp)
   ) {
 
    Tarjeta("Permiso de notificaciones") {
 
-    Text(
-     text = "Estado: $estado",
-     color = colorEstado
-    )
+    Row(
+     modifier = Modifier.fillMaxWidth(),
+     horizontalArrangement = Arrangement.Center,
+     verticalAlignment = Alignment.CenterVertically
+    ) {
+
+     Text("Estado:")
+
+     Spacer(Modifier.width(8.dp))
+
+     Surface(
+      color = colorEstado.copy(alpha = 0.12f),
+      shape = RoundedCornerShape(8.dp)
+     ) {
+
+      Text(
+       text = estado,
+       color = colorEstado,
+       fontWeight = FontWeight.Bold,
+       modifier = Modifier.padding(
+        horizontal = 10.dp,
+        vertical = 4.dp
+       )
+      )
+     }
+    }
 
     Button(
+     modifier = Modifier.align(
+      Alignment.CenterHorizontally
+     ),
+     colors = ButtonDefaults.buttonColors(
+      containerColor = Azul
+     ),
      onClick = {
-      if (Build.VERSION.SDK_INT >= 33) {
+
+      if (
+       Notificador.tienePermiso(contexto)
+      ) {
+
+       vm.permisoRespondido(true)
+
+      } else if (
+       Build.VERSION.SDK_INT >= 33
+      ) {
+
        lanzador.launch(
         Manifest.permission.POST_NOTIFICATIONS
        )
+
       } else {
-       vm.permisoRespondido(true)
+
+       vm.permisoRespondido(false)
+       abrirAjustes()
       }
      }
     ) {
      Text("Permitir notificaciones")
+    }
+
+    OutlinedButton(
+     modifier = Modifier.align(
+      Alignment.CenterHorizontally
+     ),
+     onClick = {
+      abrirAjustes()
+     }
+    ) {
+     Text(
+      text = "Abrir ajustes",
+      color = Azul
+     )
+    }
+   }
+
+   mensaje?.let { texto ->
+
+    Card(
+     modifier = Modifier.fillMaxWidth(),
+     colors = CardDefaults.cardColors(
+      containerColor = Color(0xFFFCE4E4)
+     )
+    ) {
+
+     Text(
+      text = texto,
+      color = Color(0xFFB71C1C),
+      modifier = Modifier.padding(16.dp),
+      fontSize = 13.sp
+     )
     }
    }
 
    Tarjeta("Avisos") {
 
     Button(
-     onClick = { vm.avisarAhora() }
+     modifier = Modifier.align(
+      Alignment.CenterHorizontally
+     ),
+     colors = ButtonDefaults.buttonColors(
+      containerColor = Azul
+     ),
+     onClick = {
+      vm.avisarAhora()
+     }
     ) {
      Text("Mostrar aviso")
     }
@@ -142,16 +273,24 @@ fun PantallaAvisos(vm: AvisosViewModel) {
    Tarjeta("Recordatorio") {
 
     Row(
-     horizontalArrangement =
-      Arrangement.spacedBy(8.dp)
+     modifier = Modifier.fillMaxWidth(),
+     horizontalArrangement = Arrangement.Center,
+     verticalAlignment = Alignment.CenterVertically
     ) {
 
      Button(
-      onClick = { vm.recordarEn(10) },
-      enabled = faltan == null
+      onClick = {
+       vm.recordarEn(10)
+      },
+      enabled = faltan == null,
+      colors = ButtonDefaults.buttonColors(
+       containerColor = Azul
+      )
      ) {
       Text("Recordar en 10 s")
      }
+
+     Spacer(Modifier.width(8.dp))
 
      OutlinedButton(
       onClick = {
@@ -164,10 +303,14 @@ fun PantallaAvisos(vm: AvisosViewModel) {
     }
 
     faltan?.let { segundos ->
+
      Text(
       text = "Faltan $segundos s",
-      color = MaterialTheme.colorScheme.primary,
-      style = MaterialTheme.typography.titleMedium
+      modifier = Modifier.align(
+       Alignment.CenterHorizontally
+      ),
+      color = Azul,
+      fontWeight = FontWeight.Bold
      )
     }
    }
@@ -175,19 +318,34 @@ fun PantallaAvisos(vm: AvisosViewModel) {
    Tarjeta("Receptor de anuncios") {
 
     Row(
-     horizontalArrangement =
-      Arrangement.SpaceBetween,
-     verticalAlignment = Alignment.CenterVertically,
-     modifier = Modifier.fillMaxWidth()
+     modifier = Modifier.fillMaxWidth(),
+     verticalAlignment = Alignment.CenterVertically
     ) {
 
-     Text("Escuchar el modo avión")
+     Column(
+      modifier = Modifier.weight(1f)
+     ) {
+
+      Text(
+       text = "Escuchar el modo avión",
+       fontWeight = FontWeight.Medium
+      )
+
+      Text(
+       text = "Avisa al activar o desactivar el modo avión del celular.",
+       color = Color.Gray,
+       fontSize = 11.sp
+      )
+     }
 
      Switch(
       checked = escuchando,
       onCheckedChange = {
        vm.cambiarEscucha(it)
-      }
+      },
+      colors = SwitchDefaults.colors(
+       checkedTrackColor = Azul
+      )
      )
     }
    }
@@ -202,24 +360,29 @@ fun Tarjeta(
  titulo: String,
  contenido: @Composable ColumnScope.() -> Unit
 ) {
+
  Card(
   modifier = Modifier.fillMaxWidth(),
+  shape = RoundedCornerShape(12.dp),
   colors = CardDefaults.cardColors(
-   containerColor = MaterialTheme.colorScheme.surface
+   containerColor = Color.White,
+   contentColor = Color(0xFF202124)
   ),
   elevation = CardDefaults.cardElevation(
    defaultElevation = 2.dp
   )
  ) {
+
   Column(
-   modifier = Modifier.padding(16.dp),
+   modifier = Modifier.padding(12.dp),
    verticalArrangement = Arrangement.spacedBy(8.dp)
   ) {
 
    Text(
     text = titulo,
-    style = MaterialTheme.typography.titleMedium,
-    color = MaterialTheme.colorScheme.primary
+    color = Azul,
+    fontWeight = FontWeight.Bold,
+    fontSize = 15.sp
    )
 
    contenido()

@@ -1,12 +1,18 @@
 package com.tecsup.avisoscampus.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.tecsup.avisoscampus.model.Aviso
+import com.tecsup.avisoscampus.model.Origen
 
 @Composable
 fun HistorialAvisos(avisos: List<Aviso>) {
@@ -15,59 +21,79 @@ fun HistorialAvisos(avisos: List<Aviso>) {
 
         if (avisos.isEmpty()) {
 
-            Text("Sin avisos todavía")
+            Text(
+                text = "Sin avisos todavía",
+                color = Color.Gray
+            )
 
         } else {
 
-            avisos.take(20).forEachIndexed { index, aviso ->
+            avisos.take(20).forEach { aviso ->
 
-                Column(
+                val colorOrigen = when (aviso.origen) {
+                    Origen.BOTON -> Color(0xFF1976B5)
+                    Origen.RECORDATORIO -> Color(0xFFFFC107)
+                    Origen.MODO_AVION -> Color(0xFF7952B3)
+                }
+
+                val colorTexto = if (
+                    aviso.origen == Origen.RECORDATORIO
+                ) {
+                    Color.Black
+                } else {
+                    Color.White
+                }
+
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(10.dp)
+                        )
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Text(
+                        text = aviso.origen.texto,
+                        color = colorTexto,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .background(
+                                colorOrigen,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .padding(
+                                horizontal = 8.dp,
+                                vertical = 4.dp
+                            )
+                    )
+
+                    Column(
+                        modifier = Modifier.weight(1f)
                     ) {
 
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = MaterialTheme.shapes.small
-                        ) {
-                            Text(
-                                text = aviso.origen.texto,
-                                modifier = Modifier.padding(
-                                    horizontal = 8.dp,
-                                    vertical = 4.dp
-                                ),
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
+                        Text(
+                            text = aviso.titulo,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        )
 
                         Text(
-                            text = aviso.hora,
-                            style = MaterialTheme.typography.bodySmall
+                            text = aviso.texto,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
                     Text(
-                        text = aviso.titulo,
-                        style = MaterialTheme.typography.titleMedium
+                        text = aviso.hora,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    Text(
-                        text = aviso.texto,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                if (index < minOf(avisos.size, 20) - 1) {
-                    HorizontalDivider()
                 }
             }
         }

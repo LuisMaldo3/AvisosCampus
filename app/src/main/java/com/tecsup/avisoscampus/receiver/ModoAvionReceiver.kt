@@ -14,10 +14,7 @@ class ModoAvionReceiver(
     ) {
         if (intent?.action == Intent.ACTION_AIRPLANE_MODE_CHANGED) {
 
-            val activo = intent.getBooleanExtra(
-                "state",
-                false
-            )
+            val activo = intent.getBooleanExtra("state", false)
 
             alCambiar(activo)
         }
