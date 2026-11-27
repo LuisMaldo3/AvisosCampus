@@ -99,14 +99,18 @@ fun PantallaAvisos(vm: AvisosViewModel) {
    }
 
    Tarjeta("Avisos") {
-    Button(onClick = {
-     // TODO Paso 3
-    }) {
+
+    Button(
+     onClick = {
+      vm.avisarAhora()
+     }
+    ) {
      Text("Mostrar aviso")
     }
    }
 
    Tarjeta("Recordatorio") {
+
     Row(
      horizontalArrangement =
       Arrangement.spacedBy(8.dp)
@@ -128,6 +132,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
    }
 
    Tarjeta("Receptor de anuncios") {
+
     Row(
      horizontalArrangement =
       Arrangement.SpaceBetween,
@@ -170,6 +175,7 @@ fun Tarjeta(
    modifier = Modifier.padding(16.dp),
    verticalArrangement = Arrangement.spacedBy(8.dp)
   ) {
+
    Text(
     text = titulo,
     style = MaterialTheme.typography.titleMedium,
