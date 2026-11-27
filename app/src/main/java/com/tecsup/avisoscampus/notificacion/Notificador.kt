@@ -92,6 +92,18 @@ object Notificador {
    NotificationCompat.PRIORITY_DEFAULT
   }
 
+  val textoCompleto = when (aviso.origen) {
+
+   Origen.BOTON ->
+    "${aviso.texto}. Puedes consultar el historial de avisos registrados en AvisosCampus."
+
+   Origen.RECORDATORIO ->
+    "${aviso.texto}. Recuerda completar tus actividades académicas y verificar tus entregas pendientes."
+
+   Origen.MODO_AVION ->
+    "${aviso.texto}. Este evento fue registrado en el historial de AvisosCampus."
+  }
+
   val intent = Intent(
    context,
    MainActivity::class.java
@@ -112,6 +124,12 @@ object Notificador {
    .setContentTitle(aviso.titulo)
    .setContentText(aviso.texto)
    .setPriority(prioridad)
+   .setStyle(
+    NotificationCompat.BigTextStyle()
+     .bigText(textoCompleto)
+     .setBigContentTitle(aviso.titulo)
+     .setSummaryText("AvisosCampus")
+   )
    .setContentIntent(pendiente)
    .setAutoCancel(true)
    .build()
