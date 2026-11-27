@@ -95,13 +95,16 @@ object Notificador {
   val textoCompleto = when (aviso.origen) {
 
    Origen.BOTON ->
-    "${aviso.texto}. Puedes consultar el historial de avisos registrados en AvisosCampus."
+    "${aviso.texto}. Puedes consultar el historial de AvisosCampus."
 
    Origen.RECORDATORIO ->
     "${aviso.texto}. Recuerda completar tus actividades académicas y verificar tus entregas pendientes."
 
    Origen.MODO_AVION ->
     "${aviso.texto}. Este evento fue registrado en el historial de AvisosCampus."
+
+   Origen.CARGADOR ->
+    "${aviso.texto}. Se detectó un cambio en la conexión de alimentación del dispositivo."
   }
 
   val intent = Intent(

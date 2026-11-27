@@ -34,6 +34,9 @@ class AvisosViewModel(
  private val _escuchandoAvion = MutableStateFlow(false)
  val escuchandoAvion = _escuchandoAvion.asStateFlow()
 
+ private val _escuchandoCargador = MutableStateFlow(false)
+ val escuchandoCargador = _escuchandoCargador.asStateFlow()
+
  fun permisoRespondido(concedido: Boolean) {
 
   _permiso.value = if (concedido) {
@@ -73,23 +76,18 @@ class AvisosViewModel(
      delay(1000)
     }
 
-    emitirRecordatorioUrgente()
+    val aviso = repo.registrar(
+     titulo = "Recordatorio urgente",
+     texto = "Revisa tu laboratorio pendiente",
+     origen = Origen.RECORDATORIO
+    )
+
+    _eventos.emit(aviso)
 
    } finally {
     _faltan.value = null
    }
   }
- }
-
- private suspend fun emitirRecordatorioUrgente() {
-
-  val aviso = repo.registrar(
-   titulo = "Recordatorio urgente",
-   texto = "Revisa tu laboratorio pendiente",
-   origen = Origen.RECORDATORIO
-  )
-
-  _eventos.emit(aviso)
  }
 
  fun cancelarRecordatorio() {
@@ -132,6 +130,30 @@ class AvisosViewModel(
      "Desactivado"
     },
     origen = Origen.MODO_AVION
+   )
+
+   _eventos.emit(aviso)
+  }
+ }
+
+ fun cambiarEscuchaCargador(valor: Boolean) {
+  _escuchandoCargador.value = valor
+ }
+
+ fun alCambiarCargador(conectado: Boolean) {
+
+  if (!_escuchandoCargador.value) return
+
+  viewModelScope.launch {
+
+   val aviso = repo.registrar(
+    titulo = "Cargador",
+    texto = if (conectado) {
+     "Cargador conectado"
+    } else {
+     "Cargador desconectado"
+    },
+    origen = Origen.CARGADOR
    )
 
    _eventos.emit(aviso)
