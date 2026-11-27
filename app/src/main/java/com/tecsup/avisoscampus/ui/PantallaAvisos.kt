@@ -23,6 +23,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
 
  val contexto = LocalContext.current
  val permiso by vm.permiso.collectAsState()
+ val faltan by vm.faltan.collectAsState()
 
  val lanzador = rememberLauncherForActivityResult(
   ActivityResultContracts.RequestPermission()
@@ -101,9 +102,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
    Tarjeta("Avisos") {
 
     Button(
-     onClick = {
-      vm.avisarAhora()
-     }
+     onClick = { vm.avisarAhora() }
     ) {
      Text("Mostrar aviso")
     }
@@ -116,18 +115,29 @@ fun PantallaAvisos(vm: AvisosViewModel) {
       Arrangement.spacedBy(8.dp)
     ) {
 
-     Button(onClick = {
-      // TODO Paso 5
-     }) {
+     Button(
+      onClick = { vm.recordarEn(10) },
+      enabled = faltan == null
+     ) {
       Text("Recordar en 10 s")
      }
 
      OutlinedButton(
-      onClick = {},
-      enabled = false
+      onClick = {
+       vm.cancelarRecordatorio()
+      },
+      enabled = faltan != null
      ) {
       Text("Cancelar")
      }
+    }
+
+    faltan?.let { segundos ->
+     Text(
+      text = "Faltan $segundos s",
+      color = MaterialTheme.colorScheme.primary,
+      style = MaterialTheme.typography.titleMedium
+     )
     }
    }
 
@@ -138,6 +148,7 @@ fun PantallaAvisos(vm: AvisosViewModel) {
       Arrangement.SpaceBetween,
      modifier = Modifier.fillMaxWidth()
     ) {
+
      Text("Escuchar el modo avión")
 
      Switch(
